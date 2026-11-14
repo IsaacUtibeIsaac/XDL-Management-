@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback } from 'react'
 import { supabase, supabaseReady } from './lib/supabase.js'
 import { fetchXdlMe, xdl } from './lib/xdl.js'
@@ -6,6 +5,7 @@ import Login from './screens/Login.jsx'
 import AcceptInvite from './screens/AcceptInvite.jsx'
 import Xdl from './screens/Xdl.jsx'
 import PinLock from './features/security/PinLock.jsx'
+import LegalGate from './features/legal/LegalGate.jsx'
 
 // XDL-Management is its own app. Same Supabase project as Digital Ledger, but every action goes through
 // database functions that check who you are, your rank and your team, and write to the activity log.
@@ -112,6 +112,7 @@ export default function App() {
 
   return (
     <PinLock userId={userId} onForgot={signOut}>
+      <LegalGate audience="staff">
       <div className="app-shell">
         <div className="app-main">
           <header className="app-topbar">
@@ -126,6 +127,7 @@ export default function App() {
           </main>
         </div>
       </div>
+      </LegalGate>
     </PinLock>
   )
 }
