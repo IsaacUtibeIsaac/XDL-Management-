@@ -5,18 +5,22 @@ import XdlStaff from '../features/xdl/XdlStaff.jsx'
 import XdlPortfolio from '../features/xdl/XdlPortfolio.jsx'
 import XdlSupport from '../features/xdl/XdlSupport.jsx'
 import XdlAudit from '../features/xdl/XdlAudit.jsx'
+import XdlLegal from '../features/xdl/XdlLegal.jsx'
 
 // Ranks: Agent -> Supervisor -> Group Supervisor -> Management. Each person sees only their part.
 function viewsFor(me) {
   const boss = me.rank === 'Supervisor' || me.rank === 'GroupSupervisor'
   if (me.level === 'Management') {
-    return [['Overview', XdlOverview], ['Sales teams', XdlSales], ['Staff', XdlStaff], ['Accounts', XdlSupport], ['Activity', XdlAudit]]
+    return [['Overview', XdlOverview], ['Sales teams', XdlSales], ['Staff', XdlStaff], ['Accounts', XdlSupport], ['Legal', XdlLegal], ['Activity', XdlAudit]]
   }
   if (me.level === 'Marketer') {
     return boss ? [['Sales team', XdlSales], ['Staff', XdlStaff], ['Activity', XdlAudit]] : [['Portfolio', XdlPortfolio]]
   }
   if (me.level === 'Support') {
     return boss ? [['Accounts', XdlSupport], ['Staff', XdlStaff], ['Activity', XdlAudit]] : [['Accounts', XdlSupport]]
+  }
+  if (me.level === 'Legal') {
+    return boss ? [['Legal', XdlLegal], ['Staff', XdlStaff], ['Activity', XdlAudit]] : [['Legal', XdlLegal]]
   }
   return []
 }
@@ -42,4 +46,3 @@ export default function Xdl({ me }) {
     </div>
   )
 }
-
