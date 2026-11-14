@@ -1,3 +1,4 @@
+// XDL-MANAGEMENT app (repository XDL-MANAGEMENT): this file is src/App.jsx
 import { useState, useEffect, useCallback } from 'react'
 import { supabase, supabaseReady } from './lib/supabase.js'
 import { fetchXdlMe, xdl } from './lib/xdl.js'
