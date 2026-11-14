@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react'
 import { xdl } from '../../lib/xdl.js'
 
@@ -138,11 +137,12 @@ export default function XdlStaff({ me }) {
       {isMgmt && (
         <div className="rai-card">
           <h3>Departments</h3>
-          {depts.map(d => <div key={d.id} className="row"><span>{d.name} · works like {d.kind === 'sales' ? 'Sales' : 'Support'}</span><span>{d.staff} active</span></div>)}
+          {depts.map(d => <div key={d.id} className="row"><span>{d.name} · works like {d.kind === 'sales' ? 'Sales' : d.kind === 'legal' ? 'Legal' : 'Support'}</span><span>{d.staff} active</span></div>)}
           <input placeholder="New department name" value={dept.name} onChange={e => setDept({ ...dept, name: e.target.value })} />
           <select value={dept.kind} onChange={e => setDept({ ...dept, kind: e.target.value })}>
             <option value="sales">Works like Sales (accounts and targets)</option>
             <option value="support">Works like Support (customer accounts, issues, documents)</option>
+            <option value="legal">Works like Legal (legal documents)</option>
           </select>
           <button type="button" onClick={async () => { if (await run('xdl_department_save', { p_name: dept.name, p_kind: dept.kind }, 'Department saved.')) setDept({ name: '', kind: 'sales' }) }}>
             Save department
