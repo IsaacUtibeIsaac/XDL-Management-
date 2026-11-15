@@ -6,12 +6,16 @@ import XdlPortfolio from '../features/xdl/XdlPortfolio.jsx'
 import XdlSupport from '../features/xdl/XdlSupport.jsx'
 import XdlAudit from '../features/xdl/XdlAudit.jsx'
 import XdlLegal from '../features/xdl/XdlLegal.jsx'
+import XdlDepartments from '../features/xdl/XdlDepartments.jsx'
+import XdlAdmins from '../features/xdl/XdlAdmins.jsx'
+import XdlReviews from '../features/xdl/XdlReviews.jsx'
 
 // Ranks: Agent -> Supervisor -> Group Supervisor -> Management. Each person sees only their part.
-function viewsFor(me) {
+function baseViews(me) {
   const boss = me.rank === 'Supervisor' || me.rank === 'GroupSupervisor'
   if (me.level === 'Management') {
-    return [['Overview', XdlOverview], ['Sales teams', XdlSales], ['Staff', XdlStaff], ['Accounts', XdlSupport], ['Legal', XdlLegal], ['Activity', XdlAudit]]
+    return [['Overview', XdlOverview], ['Sales teams', XdlSales], ['Staff', XdlStaff], ['Accounts', XdlSupport], ['Legal', XdlLegal],
+            ['Departments', XdlDepartments], ['Admins', XdlAdmins], ['Reviews', XdlReviews], ['Activity', XdlAudit]]
   }
   if (me.level === 'Marketer') {
     return boss ? [['Sales team', XdlSales], ['Staff', XdlStaff], ['Activity', XdlAudit]] : [['Portfolio', XdlPortfolio]]
@@ -22,7 +26,22 @@ function viewsFor(me) {
   if (me.level === 'Legal') {
     return boss ? [['Legal', XdlLegal], ['Staff', XdlStaff], ['Activity', XdlAudit]] : [['Legal', XdlLegal]]
   }
+  if (me.level === 'General') {
+    return boss ? [['Staff', XdlStaff], ['Activity', XdlAudit]] : [['Activity', XdlAudit]]
+  }
   return []
+}
+
+// An Admin keeps their own department's tabs and adds oversight: every decision to review, everyone's activity, all staff.
+function viewsFor(me) {
+  const views = baseViews(me)
+  if (me.is_admin && me.level !== 'Management') {
+    const have = new Set(views.map(v => v[0]))
+    if (!have.has('Staff')) views.push(['Staff', XdlStaff])
+    views.push(['Reviews', XdlReviews])
+    if (!have.has('Activity')) views.push(['Activity', XdlAudit])
+  }
+  return views
 }
 
 export default function Xdl({ me }) {
@@ -32,9 +51,22 @@ export default function Xdl({ me }) {
   if (!current) return <div className="screen"><p>No XDL access.</p></div>
   const View = current[1]
 
+  // In a role preview, Management has no accounts of its own, so this screen has nothing to load.
+  if (me.preview && View === XdlPortfolio) {
+    return (
+      <div className="screen">
+        <h2>{me.department}</h2>
+        <p className="rai-lock">
+          Preview: this screen shows a marketer's own assigned accounts and monthly target.
+          Management has none, so nothing loads here. To test it for real, sign in with a test Sales Agent account.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="screen">
-      <h2>{me.level === 'Management' ? 'Management' : me.department}</h2>
+      <h2>{me.level === 'Management' ? 'Management' : me.department}{me.is_admin && me.level !== 'Management' ? ' · Admin' : ''}</h2>
       {views.length > 1 && (
         <div className="rai-row">
           {views.map(([n]) => (
