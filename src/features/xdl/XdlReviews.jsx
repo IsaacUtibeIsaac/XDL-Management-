@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { xdl } from '../../lib/xdl.js'
 
-const KIND = { legal: 'Legal', staff: 'Staff', finance: 'Finance' }
+const KIND = { legal: 'Legal', staff: 'Staff', finance: 'Finance', psi: 'PSI' }
 
 // Admin and CEO: decisions that department heads have already made, waiting for a second look.
 // Admin reviews afterwards. Nothing here blocks the decision itself.
