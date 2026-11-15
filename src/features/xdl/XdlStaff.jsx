@@ -109,7 +109,7 @@ export default function XdlStaff({ me }) {
           <select value={inv.department} disabled={!isMgmt && !!me.department_id}
             onChange={e => setInv({ ...inv, department: e.target.value })}>
             <option value="">Choose a department</option>
-            {depts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+            {depts.filter(d => d.active !== false).map(d => <option key={d.id} value={d.id}>{d.parent_name ? d.parent_name + ' › ' : ''}{d.name}</option>)}
           </select>
           <select value={inv.rank} onChange={e => setInv({ ...inv, rank: e.target.value, boss: '' })}>
             {ranks.map(r => <option key={r} value={r}>{RANK[r]}</option>)}
@@ -134,21 +134,7 @@ export default function XdlStaff({ me }) {
         </div>
       )}
 
-      {isMgmt && (
-        <div className="rai-card">
-          <h3>Departments</h3>
-          {depts.map(d => <div key={d.id} className="row"><span>{d.name} · works like {d.kind === 'sales' ? 'Sales' : d.kind === 'legal' ? 'Legal' : 'Support'}</span><span>{d.staff} active</span></div>)}
-          <input placeholder="New department name" value={dept.name} onChange={e => setDept({ ...dept, name: e.target.value })} />
-          <select value={dept.kind} onChange={e => setDept({ ...dept, kind: e.target.value })}>
-            <option value="sales">Works like Sales (accounts and targets)</option>
-            <option value="support">Works like Support (customer accounts, issues, documents)</option>
-            <option value="legal">Works like Legal (legal documents)</option>
-          </select>
-          <button type="button" onClick={async () => { if (await run('xdl_department_save', { p_name: dept.name, p_kind: dept.kind }, 'Department saved.')) setDept({ name: '', kind: 'sales' }) }}>
-            Save department
-          </button>
-        </div>
-      )}
+      {isMgmt && <p className="rai-lock">Departments are managed in the Departments tab.</p>}
 
       <h3>{isMgmt ? 'All staff' : 'My team'} ({list.total})</h3>
       <input placeholder="Search by name or email" value={q} onChange={e => setQ(e.target.value)}
