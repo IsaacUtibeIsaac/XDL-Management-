@@ -9,13 +9,14 @@ import XdlLegal from '../features/xdl/XdlLegal.jsx'
 import XdlDepartments from '../features/xdl/XdlDepartments.jsx'
 import XdlAdmins from '../features/xdl/XdlAdmins.jsx'
 import XdlReviews from '../features/xdl/XdlReviews.jsx'
+import XdlPsi from '../features/xdl/XdlPsi.jsx'
 
 // Ranks: Agent -> Supervisor -> Group Supervisor -> Management. Each person sees only their part.
 function baseViews(me) {
   const boss = me.rank === 'Supervisor' || me.rank === 'GroupSupervisor'
   if (me.level === 'Management') {
     return [['Overview', XdlOverview], ['Sales teams', XdlSales], ['Staff', XdlStaff], ['Accounts', XdlSupport], ['Legal', XdlLegal],
-            ['Departments', XdlDepartments], ['Admins', XdlAdmins], ['Reviews', XdlReviews], ['Activity', XdlAudit]]
+            ['Departments', XdlDepartments], ['Admins', XdlAdmins], ['Reviews', XdlReviews], ['PSI', XdlPsi], ['Activity', XdlAudit]]
   }
   if (me.level === 'Marketer') {
     return boss ? [['Sales team', XdlSales], ['Staff', XdlStaff], ['Activity', XdlAudit]] : [['Portfolio', XdlPortfolio]]
@@ -41,6 +42,7 @@ function viewsFor(me) {
     views.push(['Reviews', XdlReviews])
     if (!have.has('Activity')) views.push(['Activity', XdlAudit])
   }
+  if (me.psi_access && me.level !== 'Management') views.push(['PSI', XdlPsi])
   return views
 }
 
