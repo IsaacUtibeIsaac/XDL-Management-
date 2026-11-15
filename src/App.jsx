@@ -7,6 +7,7 @@ import AcceptInvite from './screens/AcceptInvite.jsx'
 import Xdl from './screens/Xdl.jsx'
 import PinLock from './features/security/PinLock.jsx'
 import LegalGate from './features/legal/LegalGate.jsx'
+import { recordSession } from './lib/psi.js'
 
 // XDL-Management is its own app. Same Supabase project as Digital Ledger, but every action goes through
 // database functions that check who you are, your rank and your team, and write to the activity log.
@@ -24,6 +25,11 @@ export default function App() {
 
   const userId = session ? session.user.id : null
   const signOut = () => supabase.auth.signOut()
+
+  // PSI: record this sign-in (device and network) for security monitoring
+  useEffect(() => {
+    if (me && me.status === 'active') recordSession('xdl')
+  }, [me && me.email])
 
   useEffect(() => {
     if (!me || me.level !== 'Management') return
