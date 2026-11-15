@@ -10,15 +10,25 @@ import LegalGate from './features/legal/LegalGate.jsx'
 
 // XDL-Management is its own app. Same Supabase project as Digital Ledger, but every action goes through
 // database functions that check who you are, your rank and your team, and write to the activity log.
+const LEVEL_OF = { sales: 'Marketer', support: 'Support', legal: 'Legal', general: 'General' }
+const RANKS = [['GroupSupervisor', 'Group Supervisor'], ['Supervisor', 'Supervisor'], ['Agent', 'Agent']]
+
 export default function App() {
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
   const [me, setMe] = useState(null)
+  const [depts, setDepts] = useState([])
+  const [viewAs, setViewAs] = useState('')
   const [checked, setChecked] = useState(false)
   const [setupError, setSetupError] = useState('')
 
   const userId = session ? session.user.id : null
   const signOut = () => supabase.auth.signOut()
+
+  useEffect(() => {
+    if (!me || me.level !== 'Management') return
+    xdl('xdl_departments_list').then(d => setDepts(d || [])).catch(() => setDepts([]))
+  }, [me && me.level])
 
   useEffect(() => {
     if (!supabaseReady) { setLoading(false); return }
@@ -111,6 +121,28 @@ export default function App() {
     )
   }
 
+  // Management can look at the app the way each department and rank sees it.
+  let shown = me
+  let previewLabel = ''
+  if (me.level === 'Management' && viewAs) {
+    const [deptId, rank] = viewAs.split('|')
+    const d = depts.find(x => x.id === deptId)
+    if (d) {
+      const rankName = (RANKS.find(r => r[0] === rank) || [rank, rank])[1]
+      previewLabel = `${d.name} · ${rankName}`
+      shown = { ...me, level: LEVEL_OF[d.kind] || 'Support', rank, department: d.name, department_id: d.id, preview: true }
+    }
+  }
+
+  function changeView(value) {
+    setViewAs(value)
+    if (!value) return
+    const [deptId, rank] = value.split('|')
+    const d = depts.find(x => x.id === deptId)
+    const rankName = (RANKS.find(r => r[0] === rank) || [rank, rank])[1]
+    if (d) supabase.rpc('xdl_log_preview', { p_role: `${d.name} · ${rankName}` })
+  }
+
   return (
     <PinLock userId={userId} onForgot={signOut}>
       <LegalGate audience="staff">
@@ -119,12 +151,30 @@ export default function App() {
           <header className="app-topbar">
             <div className="app-topbar-title">XDL-Management</div>
             <div className="app-topbar-role">
-              <span>{me.level === 'Management' ? 'Management' : `${me.department} · ${me.rank === 'GroupSupervisor' ? 'Group Supervisor' : me.rank}`}</span>
+              {me.level === 'Management' ? (
+                <>
+                  <span>Viewing as</span>
+                  <select value={viewAs} onChange={e => changeView(e.target.value)}>
+                    <option value="">Management</option>
+                    {depts.filter(d => d.active !== false).map(d => RANKS.map(([r, name]) => (
+                      <option key={d.id + r} value={d.id + '|' + r}>{d.name} · {name}</option>
+                    )))}
+                  </select>
+                </>
+              ) : (
+                <span>{`${me.department} · ${me.rank === 'GroupSupervisor' ? 'Group Supervisor' : me.rank}${me.is_admin ? ' · Admin' : ''}`}</span>
+              )}
               <button type="button" className="small" onClick={signOut}>Sign out</button>
             </div>
           </header>
+          {previewLabel && (
+            <div className="sync-banner">
+              <span>Preview of {previewLabel}. Data loads with your Management access, so it can show more than that person sees. For a true permission test, sign in with a test account at that rank.</span>
+              <button type="button" className="small" onClick={() => setViewAs('')}>Back to Management</button>
+            </div>
+          )}
           <main className="app-screen">
-            <Xdl me={me} />
+            <Xdl key={viewAs || 'management'} me={shown} />
           </main>
         </div>
       </div>
