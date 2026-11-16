@@ -136,7 +136,8 @@ export default function App() {
     if (d) {
       const rankName = (RANKS.find(r => r[0] === rank) || [rank, rank])[1]
       previewLabel = `${d.name} · ${rankName}`
-      shown = { ...me, level: LEVEL_OF[d.kind] || 'Support', rank, department: d.name, department_id: d.id, preview: true }
+      shown = { ...me, level: LEVEL_OF[d.kind] || 'Support', rank, department: d.name, department_id: d.id, preview: true,
+        queue: d.queue || '', activity_access: !!d.has_activity, psi_access: !!d.has_psi, is_admin: false }
     }
   }
 
