@@ -90,7 +90,7 @@ export default function XdlHr({ me }) {
     setMsg(''); setErr('')
     try {
       await xdl('xdl_hr_end', { p_email: row.email, p_reason: reason })
-      setMsg('Done. Recorded in the activity log and sent to Admin for review.')
+      setMsg('Done. Recorded in the activity log.')
       await loadList()
     } catch (e) { setErr(e.message) }
   }
