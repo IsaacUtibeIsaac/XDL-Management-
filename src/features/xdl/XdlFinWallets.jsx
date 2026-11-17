@@ -59,7 +59,7 @@ export default function XdlFinWallets() {
         </div>
       ))}
       {data.rows.length < data.total && <button type="button" onClick={more}>Show more</button>}
-      <p className="rai-lock">Crediting a wallet and confirming settlement come next, once the wallet posting rules are checked.</p>
+      <p className="rai-lock">To credit a wallet, record the payment under Settlement. A more senior person confirms it.</p>
     </div>
   )
 }
