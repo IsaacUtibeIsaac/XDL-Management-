@@ -16,10 +16,10 @@ export default function XdlFinPrices() {
     setErr('')
     try { setData(await xdl('xdl_fin_prices', { p_q: search })) } catch (e) { setErr(e.message) }
   }
-  async function show(key, name) {
+  async function show(key) {
     if (open === key) { setOpen(''); return }
     setOpen(key); setDetail([])
-    try { setDetail(await xdl('xdl_fin_price_detail', { p_name: name }) || []) } catch (e) { setErr(e.message) }
+    try { setDetail(await xdl('xdl_fin_price_detail', { p_key: key }) || []) } catch (e) { setErr(e.message) }
   }
   useEffect(() => { load('') }, [])
 
@@ -28,10 +28,10 @@ export default function XdlFinPrices() {
     <div>
       <p className="rai-lock">
         {c.products} products across merchants, {c.with_cost} with a buying price, {c.with_price} with a selling price.
-        Only products sold by two or more merchants appear below.
+        Products are matched by name, brand and base unit, and compared per base unit. Only products sold by two or more merchants appear below.
       </p>
       {c.products > 0 && c.with_cost === 0 && (
-        <p className="auth-error">No buying prices were found in the product records. Send me one sample product record so I can match its field names.</p>
+        <p className="auth-error">No buying prices were found in the product records. Run 018_xdl_finance_fields.sql in Supabase first.</p>
       )}
       {err && <p className="auth-error">{err}</p>}
       <input placeholder="Search a product" value={q} onChange={e => setQ(e.target.value)}
@@ -41,9 +41,9 @@ export default function XdlFinPrices() {
       {data.rows.length === 0 && !err && <p>No product is bought by two or more merchants yet.</p>}
       {data.rows.map(r => (
         <div key={r.key} className="rai-card">
-          <div onClick={() => show(r.key, r.name)} style={{ cursor: 'pointer' }}>
-            <b>{r.name}</b> <span className={'pill ' + (r.spread_pct >= 20 ? 'bad' : 'warn')}>{r.spread_pct}% spread</span>
-            <div>{r.merchants} merchants · buying {naira(r.min_cost)} to {naira(r.max_cost)} (middle {naira(r.median_cost)})</div>
+          <div onClick={() => show(r.key)} style={{ cursor: 'pointer' }}>
+            <b>{r.name}</b>{r.brand ? ` · ${r.brand}` : ''} <span className={'pill ' + (r.spread_pct >= 20 ? 'bad' : 'warn')}>{r.spread_pct}% spread</span>
+            <div>{r.merchants} merchants · buying per {r.unit || 'unit'}: {naira(r.min_cost)} to {naira(r.max_cost)} (middle {naira(r.median_cost)})</div>
             <div>Cheapest: {r.cheapest_merchant}{r.cheapest_supplier ? ` from ${r.cheapest_supplier}` : ''}</div>
           </div>
           {open === r.key && (
