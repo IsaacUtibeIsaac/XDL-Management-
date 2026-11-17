@@ -10,13 +10,22 @@ import XdlDepartments from '../features/xdl/XdlDepartments.jsx'
 import XdlAdmins from '../features/xdl/XdlAdmins.jsx'
 import XdlReviews from '../features/xdl/XdlReviews.jsx'
 import XdlPsi from '../features/xdl/XdlPsi.jsx'
+import XdlHr from '../features/xdl/XdlHr.jsx'
+import XdlMoves from '../features/xdl/XdlMoves.jsx'
+import XdlForum from '../features/xdl/XdlForum.jsx'
+import XdlPay from '../features/xdl/XdlPay.jsx'
+import XdlAppointments from '../features/xdl/XdlAppointments.jsx'
+import XdlComms from '../features/xdl/XdlComms.jsx'
 
-// Ranks: Agent -> Supervisor -> Group Supervisor -> Management. Each person sees only their part.
+// Ranks: Agent -> Supervisor -> Group Supervisor -> Department Head -> Management. Each person sees only their part.
 function baseViews(me) {
-  const boss = me.rank === 'Supervisor' || me.rank === 'GroupSupervisor' || me.rank === 'DepartmentHead'
+  const boss = ['Supervisor', 'GroupSupervisor', 'DepartmentHead'].includes(me.rank)
   if (me.level === 'Management') {
-    return [['Overview', XdlOverview], ['Sales teams', XdlSales], ['Staff', XdlStaff], ['Support desk', XdlTickets], ['Legal', XdlLegal],
-            ['Departments', XdlDepartments], ['Admins', XdlAdmins], ['Reviews', XdlReviews], ['PSI', XdlPsi], ['Activity', XdlAudit]]
+    const v = [['Overview', XdlOverview], ['Sales teams', XdlSales], ['Staff', XdlStaff], ['Support desk', XdlTickets], ['Legal', XdlLegal],
+               ['Departments', XdlDepartments], ['Admins', XdlAdmins], ['Reviews', XdlReviews], ['Reassignments', XdlMoves],
+               ['Expansion', XdlForum], ['Pay', XdlPay], ['PSI', XdlPsi]]
+    if (me.is_ceo) v.push(['Appointments', XdlAppointments], ['Activity', XdlAudit])
+    return v
   }
   if (me.level === 'Marketer') {
     return boss ? [['Sales team', XdlSales], ['Staff', XdlStaff]] : [['Portfolio', XdlPortfolio]]
@@ -33,17 +42,22 @@ function baseViews(me) {
   return []
 }
 
-// Each person sees only their own department's tools. The activity log is only for the CEO and Cybersecurity & PSI.
+// Each person sees only their own department's tools.
+// HR hires, ends and reassigns. Admin reviews reassignments and integrates new services.
+// The activity log and appointments are for the CEO (the activity log also for Cybersecurity & PSI).
 function viewsFor(me) {
   const views = baseViews(me)
-  if (me.level === 'Management') return views
-  if (me.queue === 'finance' || me.queue === 'engineering') views.unshift(['Tickets', XdlTickets])
-  if (me.is_admin) {
-    if (!views.some(v => v[0] === 'Staff')) views.push(['Staff', XdlStaff])
-    views.push(['Reviews', XdlReviews])
+  if (me.level !== 'Management') {
+    if (me.is_hr) views.unshift(['HR', XdlHr])
+    if (me.queue === 'finance' || me.queue === 'engineering') views.unshift(['Tickets', XdlTickets])
+    if (me.is_admin) {
+      if (!views.some(v => v[0] === 'Staff')) views.push(['Staff', XdlStaff])
+      views.push(['Reviews', XdlReviews], ['Reassignments', XdlMoves], ['Expansion', XdlForum])
+    }
+    if (me.psi_access) views.push(['PSI', XdlPsi])
+    if (me.activity_access) views.push(['Activity', XdlAudit])
   }
-  if (me.psi_access) views.push(['PSI', XdlPsi])
-  if (me.activity_access) views.push(['Activity', XdlAudit])
+  views.push(['Messages', XdlComms])
   return views
 }
 
@@ -54,13 +68,13 @@ export default function Xdl({ me }) {
   if (!current) return <div className="screen"><p>Your department's tools are not set up yet. Your supervisor will tell you what to do.</p></div>
   const View = current[1]
 
-  // In a role preview, Management has no accounts of its own, so this screen has nothing to load.
-  if (me.preview && (View === XdlPortfolio || View === XdlTickets)) {
+  // In a role preview, Management has no accounts of its own, so these screens have nothing to load.
+  if (me.preview && (View === XdlPortfolio || View === XdlTickets || View === XdlComms)) {
     return (
       <div className="screen">
         <h2>{me.department}</h2>
         <p className="rai-lock">
-          Preview: this screen works with the signed-in person's own accounts or queue, which the CEO does not have,
+          Preview: this screen works with the signed-in person's own accounts, queue or messages, which the CEO does not have,
           so nothing loads here. To test it for real, sign in with a test account in that department.
         </p>
       </div>
