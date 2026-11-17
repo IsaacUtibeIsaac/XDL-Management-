@@ -157,7 +157,9 @@ export default function App() {
         psi_access: !!d.has_psi,
         is_admin: false,
         is_hr: !!d.is_hr,
-        is_ceo: false
+        is_ceo: false,
+        finance_access: d.queue === 'finance',
+        fin_audit_access: !!d.has_fin_audit
       }
     }
   }
