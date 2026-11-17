@@ -22,7 +22,7 @@ export default function XdlFinAudit() {
   return (
     <div>
       <h3>Financial audit trail</h3>
-      <p className="rai-lock">Financial decisions only: subscriptions, discounts and, soon, wallet credits and settlement. Nobody can edit or delete an entry.</p>
+      <p className="rai-lock">Financial decisions only: subscriptions, discounts, payments recorded and wallet credits. Nobody can edit or delete an entry.</p>
       {err && <p className="auth-error">{err}</p>}
       <input placeholder="Search by person, action, merchant or detail" value={q} onChange={e => setQ(e.target.value)}
         onKeyDown={e => e.key === 'Enter' && load(q)} />
