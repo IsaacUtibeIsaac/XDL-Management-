@@ -53,7 +53,7 @@ export default function XdlHr({ me }) {
   function loadBosses(department, rank, set, pick) {
     set([])
     if (!department || rank === 'DepartmentHead') return
-    xdl('xdl_bosses', { p_department: department, p_rank: rank })
+    xdl('xdl_hr_bosses', { p_department: department, p_rank: rank })
       .then(b => {
         set(b || [])
         if ((b || []).length === 1) pick(b[0].email)
@@ -72,11 +72,11 @@ export default function XdlHr({ me }) {
     setMsg(''); setErr(''); setCode(null)
     if (!inv.email.trim()) { setErr('Enter their email.'); return }
     if (!inv.department) { setErr('Choose a department.'); return }
-    if (inv.rank !== 'DepartmentHead' && !inv.boss) { setErr('Choose who they report to.'); return }
+    if ((inv.rank === 'Agent' || inv.rank === 'Supervisor') && !inv.boss) { setErr('Choose who they report to.'); return }
     try {
       const c = await xdl('xdl_hr_invite', {
         p_email: inv.email, p_name: inv.name, p_department: inv.department,
-        p_rank: inv.rank, p_reports_to: inv.rank === 'DepartmentHead' ? null : inv.boss
+        p_rank: inv.rank, p_reports_to: inv.rank === 'DepartmentHead' ? null : (inv.boss || null)
       })
       setCode({ email: inv.email.trim().toLowerCase(), code: c })
       setInv({ ...inv, email: '', name: '' })
@@ -103,12 +103,12 @@ export default function XdlHr({ me }) {
   async function reassign() {
     setMsg(''); setErr('')
     if (!mvForm.department) { setErr('Choose the new department.'); return }
-    if (mvForm.rank !== 'DepartmentHead' && !mvForm.boss) { setErr('Choose who they will report to.'); return }
+    if ((mvForm.rank === 'Agent' || mvForm.rank === 'Supervisor') && !mvForm.boss) { setErr('Choose who they will report to.'); return }
     if (mvForm.note.trim().length < 20) { setErr('Write the note to Admin first: say who is moving, where, and why (at least a sentence).'); return }
     try {
       await xdl('xdl_hr_move_request', {
         p_email: mv.email, p_department: mvForm.department, p_rank: mvForm.rank,
-        p_reports_to: mvForm.rank === 'DepartmentHead' ? null : mvForm.boss, p_note: mvForm.note
+        p_reports_to: mvForm.rank === 'DepartmentHead' ? null : (mvForm.boss || null), p_note: mvForm.note
       })
       setMsg('Note sent to Admin. If Admin has not answered in 24 hours the move takes effect by itself, and the log will show Admin did not block it.')
       setMv(null)
@@ -152,10 +152,10 @@ export default function XdlHr({ me }) {
             {HIRE_RANKS.map(r => <option key={r} value={r}>{RANK_NAME[r]}</option>)}
           </select>
           {inv.rank === 'DepartmentHead'
-            ? <p className="rai-lock">A Department Head reports to Management.</p>
+            ? <p className="rai-lock">A Department Head reports to Management. A Group Supervisor reports to the Department Head, or to Management if the department has none.</p>
             : (
               <select value={inv.boss} onChange={e => setInv({ ...inv, boss: e.target.value })}>
-                <option value="">Reports to (choose)</option>
+                <option value="">{inv.rank === 'GroupSupervisor' ? 'Reports to Management (or choose the Department Head)' : 'Reports to (choose)'}</option>
                 {bosses.map(b => <option key={b.email} value={b.email}>{b.name || b.email}</option>)}
               </select>
             )}
@@ -182,9 +182,10 @@ export default function XdlHr({ me }) {
               <div>{r.email}</div>
               <div>{RANK_NAME[r.rank] || r.rank} · {r.department || 'No department'}{r.reports_to ? ` · reports to ${r.reports_to}` : ' · reports to Management'}</div>
               <div className="rai-row">
-                {r.status === 'active' && <button type="button" className="small" onClick={() => startMove(r)}>Reassign</button>}
-                {(r.status === 'active' || r.status === 'restricted') && <button type="button" className="small" onClick={() => end(r)}>End appointment</button>}
-                {r.status === 'invited' && <button type="button" className="small" onClick={() => end(r)}>Cancel invite</button>}
+                {r.rank === 'Management' && <span className="rai-lock">Appointed by the CEO</span>}
+                {r.rank !== 'Management' && r.status === 'active' && <button type="button" className="small" onClick={() => startMove(r)}>Reassign</button>}
+                {r.rank !== 'Management' && (r.status === 'active' || r.status === 'restricted') && <button type="button" className="small" onClick={() => end(r)}>End appointment</button>}
+                {r.rank !== 'Management' && r.status === 'invited' && <button type="button" className="small" onClick={() => end(r)}>Cancel invite</button>}
               </div>
               {mv && mv.email === r.email && (
                 <div className="rai-card">
@@ -198,7 +199,7 @@ export default function XdlHr({ me }) {
                   </select>
                   {mvForm.rank !== 'DepartmentHead' && (
                     <select value={mvForm.boss} onChange={e => setMvForm({ ...mvForm, boss: e.target.value })}>
-                      <option value="">Reports to (choose)</option>
+                      <option value="">{mvForm.rank === 'GroupSupervisor' ? 'Reports to Management (or choose the Department Head)' : 'Reports to (choose)'}</option>
                       {mvBosses.map(b => <option key={b.email} value={b.email}>{b.name || b.email}</option>)}
                     </select>
                   )}
