@@ -16,6 +16,8 @@ import XdlForum from '../features/xdl/XdlForum.jsx'
 import XdlPay from '../features/xdl/XdlPay.jsx'
 import XdlAppointments from '../features/xdl/XdlAppointments.jsx'
 import XdlComms from '../features/xdl/XdlComms.jsx'
+import XdlFinance from '../features/xdl/XdlFinance.jsx'
+import XdlFinAudit from '../features/xdl/XdlFinAudit.jsx'
 
 // Ranks: Agent -> Supervisor -> Group Supervisor -> Department Head -> Management. Each person sees only their part.
 function baseViews(me) {
@@ -24,7 +26,7 @@ function baseViews(me) {
     const v = [['Overview', XdlOverview], ['Sales teams', XdlSales], ['Staff', XdlStaff], ['Support desk', XdlTickets], ['Legal', XdlLegal],
                ['Departments', XdlDepartments], ['Admins', XdlAdmins], ['Reviews', XdlReviews], ['Reassignments', XdlMoves],
                ['Expansion', XdlForum], ['Pay', XdlPay], ['PSI', XdlPsi]]
-    if (me.is_ceo) v.push(['Appointments', XdlAppointments], ['Activity', XdlAudit])
+    if (me.is_ceo) v.push(['Appointments', XdlAppointments], ['Finance', XdlFinance], ['Audit trail', XdlFinAudit], ['Activity', XdlAudit])
     return v
   }
   if (me.level === 'Marketer') {
@@ -45,16 +47,19 @@ function baseViews(me) {
 // Each person sees only their own department's tools.
 // HR hires, ends and reassigns. Admin reviews reassignments and integrates new services.
 // The activity log and appointments are for the CEO (the activity log also for Cybersecurity & PSI).
+// Finance is for the Finance team and the CEO. The financial audit trail is for Internal Audit and the CEO.
 function viewsFor(me) {
   const views = baseViews(me)
   if (me.level !== 'Management') {
     if (me.is_hr) views.unshift(['HR', XdlHr])
+    if (me.finance_access) views.unshift(['Finance', XdlFinance])
     if (me.queue === 'finance' || me.queue === 'engineering') views.unshift(['Tickets', XdlTickets])
     if (me.is_admin) {
       if (!views.some(v => v[0] === 'Staff')) views.push(['Staff', XdlStaff])
       views.push(['Reviews', XdlReviews], ['Reassignments', XdlMoves], ['Expansion', XdlForum])
     }
     if (me.psi_access) views.push(['PSI', XdlPsi])
+    if (me.fin_audit_access) views.push(['Audit trail', XdlFinAudit])
     if (me.activity_access) views.push(['Activity', XdlAudit])
   }
   views.push(['Messages', XdlComms])
