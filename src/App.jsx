@@ -12,7 +12,13 @@ import { recordSession } from './lib/psi.js'
 // XDL-Management is its own app. Same Supabase project as Digital Ledger, but every action goes through
 // database functions that check who you are, your rank and your team, and write to the activity log.
 const LEVEL_OF = { sales: 'Marketer', support: 'Support', legal: 'Legal', general: 'General' }
-const RANKS = [['GroupSupervisor', 'Group Supervisor'], ['Supervisor', 'Supervisor'], ['Agent', 'Agent']]
+const RANKS = [
+  ['DepartmentHead', 'Department Head'],
+  ['GroupSupervisor', 'Group Supervisor'],
+  ['Supervisor', 'Supervisor'],
+  ['Agent', 'Agent']
+]
+const rankLabel = rank => (RANKS.find(r => r[0] === rank) || [rank, rank])[1]
 
 export default function App() {
   const [session, setSession] = useState(null)
@@ -48,6 +54,10 @@ export default function App() {
     setSetupError(r.error || '')
     setMe(r.me)
     setChecked(true)
+    // HR reassignment notes: any note whose one day with Admin is up takes effect now.
+    if (r.me && r.me.status === 'active') {
+      supabase.rpc('xdl_hr_moves_sweep').then(() => {}, () => {})
+    }
   }, [])
 
   // Check once after sign-in, then every minute, so a restriction takes effect quickly.
@@ -96,7 +106,7 @@ export default function App() {
     return (
       <div className="screen">
         <h2>No access</h2>
-        <p>This email has not been invited. Ask your supervisor or Winfieldtec Management to invite you, then sign in again.</p>
+        <p>This email has not been invited. Ask Human Resources or Winfieldtec Management to invite you, then sign in again.</p>
         <button type="button" onClick={signOut}>Sign out</button>
       </div>
     )
@@ -134,10 +144,21 @@ export default function App() {
     const [deptId, rank] = viewAs.split('|')
     const d = depts.find(x => x.id === deptId)
     if (d) {
-      const rankName = (RANKS.find(r => r[0] === rank) || [rank, rank])[1]
-      previewLabel = `${d.name} · ${rankName}`
-      shown = { ...me, level: LEVEL_OF[d.kind] || 'Support', rank, department: d.name, department_id: d.id, preview: true,
-        queue: d.queue || '', activity_access: !!d.has_activity, psi_access: !!d.has_psi, is_admin: false }
+      previewLabel = `${d.name} · ${rankLabel(rank)}`
+      shown = {
+        ...me,
+        level: LEVEL_OF[d.kind] || 'Support',
+        rank,
+        department: d.name,
+        department_id: d.id,
+        preview: true,
+        queue: d.queue || '',
+        activity_access: !!d.has_activity,
+        psi_access: !!d.has_psi,
+        is_admin: false,
+        is_hr: !!d.is_hr,
+        is_ceo: false
+      }
     }
   }
 
@@ -146,8 +167,7 @@ export default function App() {
     if (!value) return
     const [deptId, rank] = value.split('|')
     const d = depts.find(x => x.id === deptId)
-    const rankName = (RANKS.find(r => r[0] === rank) || [rank, rank])[1]
-    if (d) supabase.rpc('xdl_log_preview', { p_role: `${d.name} · ${rankName}` })
+    if (d) supabase.rpc('xdl_log_preview', { p_role: `${d.name} · ${rankLabel(rank)}` })
   }
 
   return (
@@ -169,7 +189,7 @@ export default function App() {
                   </select>
                 </>
               ) : (
-                <span>{`${me.department} · ${me.rank === 'GroupSupervisor' ? 'Group Supervisor' : me.rank}${me.is_admin ? ' · Admin' : ''}`}</span>
+                <span>{`${me.department} · ${rankLabel(me.rank)}${me.is_admin ? ' · Admin' : ''}`}</span>
               )}
               <button type="button" className="small" onClick={signOut}>Sign out</button>
             </div>
