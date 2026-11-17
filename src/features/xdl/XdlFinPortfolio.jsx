@@ -4,7 +4,7 @@ import { xdl } from '../../lib/xdl.js'
 const naira = n => '₦' + Number(n || 0).toLocaleString('en-NG')
 
 // Monthly portfolio: every merchant's sales for the month against the month before, with subscription and discount.
-// A month is weak when sales fell 30% or more. Supervisors and above set subscriptions and propose discounts.
+// A month is weak when sales fell 30% or more, and thin when the gross margin is under 10%. Supervisors and above set subscriptions and propose discounts.
 export default function XdlFinPortfolio() {
   const [monthInput, setMonthInput] = useState('')
   const [data, setData] = useState({ month: null, coverage: { sales: 0, with_amount: 0 }, rows: [] })
@@ -39,28 +39,29 @@ export default function XdlFinPortfolio() {
   }
 
   const monthLabel = data.month ? new Date(data.month + 'T00:00:00').toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : ''
-  const rows = onlyWeak ? data.rows.filter(r => r.weak) : data.rows
+  const rows = onlyWeak ? data.rows.filter(r => r.weak || r.thin) : data.rows
   const c = data.coverage
 
   return (
     <div>
       <div className="rai-row">
         <input type="month" value={monthInput} onChange={e => { setMonthInput(e.target.value); load(e.target.value) }} />
-        <button type="button" className={onlyWeak ? '' : 'small'} onClick={() => setOnlyWeak(!onlyWeak)}>Weak months only</button>
+        <button type="button" className={onlyWeak ? '' : 'small'} onClick={() => setOnlyWeak(!onlyWeak)}>Needs attention only</button>
       </div>
       <p className="rai-lock">
         {monthLabel}. {c.sales} sales records, {c.with_amount} with an amount. Sales are placed in a month by their own date.
       </p>
       {c.sales > 0 && c.with_amount === 0 && (
-        <p className="auth-error">No sale amounts were found in the sales records. Send me one sample sale record so I can match its field names.</p>
+        <p className="auth-error">No sale amounts were found in the sales records. Run 018_xdl_finance_fields.sql in Supabase first.</p>
       )}
       {err && <p className="auth-error">{err}</p>}
       {msg && <p className="rai-lock">{msg}</p>}
 
       {rows.map(r => (
         <div key={r.biz_id} className="rai-card">
-          <b>{r.biz_name}</b> {r.weak && <span className="pill bad">Weak month</span>} <span className="pill warn">{r.stage}</span>
+          <b>{r.biz_name}</b> {r.weak && <span className="pill bad">Weak month</span>} {r.thin && <span className="pill bad">Thin margin</span>} <span className="pill warn">{r.stage}</span>
           <div>{naira(r.total)} from {r.sales_count} sales{r.change_pct != null ? ` · ${r.change_pct > 0 ? '+' : ''}${r.change_pct}% on last month (${naira(r.prev_total)})` : ' · no sales last month'}</div>
+          <div>{r.margin_pct != null ? `Gross margin ${r.margin_pct}%` : 'Margin unknown (older sales have no cost recorded)'}</div>
           <div>Wallet {naira(r.wallet)} · {r.plan ? `${r.plan} ${naira(r.monthly_fee)} (${r.sub_status})` : 'no subscription set'}
             {r.discount_pct ? ` · discount ${r.discount_pct}% (${r.discount_status})` : ''}</div>
           <div className="rai-row">
@@ -88,7 +89,7 @@ export default function XdlFinPortfolio() {
           )}
         </div>
       ))}
-      {rows.length === 0 && !err && <p>{onlyWeak ? 'No weak months.' : 'No merchants yet.'}</p>}
+      {rows.length === 0 && !err && <p>{onlyWeak ? 'No weak or thin months.' : 'No merchants yet.'}</p>}
     </div>
   )
 }
