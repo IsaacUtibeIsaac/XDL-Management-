@@ -20,6 +20,7 @@ import XdlComms from '../features/xdl/XdlComms.jsx'
 import XdlFinance from '../features/xdl/XdlFinance.jsx'
 import XdlFinAudit from '../features/xdl/XdlFinAudit.jsx'
 import XdlLibrary from '../features/xdl/XdlLibrary.jsx'
+import XdlOverride from '../features/xdl/XdlOverride.jsx'
 import KycReview from '../features/kyc/KycReview.jsx'
 
 // Ranks: Agent -> Supervisor -> Group Supervisor -> Department Head -> Management. Each person sees only their part.
@@ -30,7 +31,7 @@ function baseViews(me) {
                ['KYC review', KycReview], ['Legal', XdlLegal],
                ['Departments', XdlDepartments], ['Admins', XdlAdmins], ['Reviews', XdlReviews], ['Reassignments', XdlMoves],
                ['Expansion', XdlForum], ['Pay', XdlPay], ['PSI', XdlPsi]]
-    if (me.is_ceo) v.push(['Appointments', XdlAppointments], ['Finance', XdlFinance], ['Audit trail', XdlFinAudit], ['Activity', XdlAudit])
+        if (me.is_ceo) v.push(['Appointments', XdlAppointments], ['Finance', XdlFinance], ['Audit trail', XdlFinAudit], ['Activity', XdlAudit], ['Override', XdlOverride])
     return v
   }
   if (me.level === 'Marketer') {
