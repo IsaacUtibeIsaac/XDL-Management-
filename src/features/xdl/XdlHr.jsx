@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { xdl } from '../../lib/xdl.js'
+import InviteShare from './InviteShare.jsx'
 
 export const RANK_NAME = {
   Agent: 'Agent',
@@ -160,15 +161,7 @@ export default function XdlHr({ me }) {
               </select>
             )}
           <button type="button" onClick={hire}>Create invite</button>
-          {code && (
-            <div className="rai-card">
-              <b>Invite code for {code.email}</b>
-              <div style={{ fontSize: 24, letterSpacing: 4, margin: '6px 0' }}>{code.code}</div>
-              <p className="rai-lock">Send this code to them privately. They open this app, tap "I have an invite", create an account with that same email, and enter the code. It works for 7 days.</p>
-            </div>
-          )}
-        </div>
-      )}
+                    {code && <InviteShare email={code.email} code={code.code} />}
 
       {tab === 'people' && (
         <>
