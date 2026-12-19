@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { xdl } from '../lib/xdl.js'
 import XdlOverview from '../features/xdl/XdlOverview.jsx'
 import XdlSales from '../features/xdl/XdlSales.jsx'
 import XdlStaff from '../features/xdl/XdlStaff.jsx'
@@ -18,6 +19,7 @@ import XdlAppointments from '../features/xdl/XdlAppointments.jsx'
 import XdlComms from '../features/xdl/XdlComms.jsx'
 import XdlFinance from '../features/xdl/XdlFinance.jsx'
 import XdlFinAudit from '../features/xdl/XdlFinAudit.jsx'
+import XdlLibrary from '../features/xdl/XdlLibrary.jsx'
 import KycReview from '../features/kyc/KycReview.jsx'
 
 // Ranks: Agent -> Supervisor -> Group Supervisor -> Department Head -> Management. Each person sees only their part.
@@ -52,7 +54,8 @@ function baseViews(me) {
 // HR hires, ends and reassigns. Admin reviews reassignments and integrates new services.
 // The activity log and appointments are for the CEO (the activity log also for Cybersecurity & PSI).
 // Finance is for the Finance team and the CEO. The financial audit trail is for Internal Audit and the CEO.
-function viewsFor(me) {
+// The product library is for departments marked as library keepers, and for Management.
+function viewsFor(me, lib) {
   const views = baseViews(me)
   if (me.level !== 'Management') {
     if (me.is_hr) views.unshift(['HR', XdlHr])
@@ -66,12 +69,21 @@ function viewsFor(me) {
     if (me.fin_audit_access) views.push(['Audit trail', XdlFinAudit])
     if (me.activity_access) views.push(['Activity', XdlAudit])
   }
+  if (lib) views.push(['Library', XdlLibrary])
   views.push(['Messages', XdlComms])
   return views
 }
 
 export default function Xdl({ me }) {
-  const views = viewsFor(me)
+  const [lib, setLib] = useState(false)
+
+  // Ask the database whether this person may review library photos
+  useEffect(() => {
+    if (me.preview) { setLib(false); return }
+    xdl('xdl_is_librarian').then(v => setLib(v === true)).catch(() => setLib(false))
+  }, [me.email, me.preview])
+
+  const views = viewsFor(me, lib)
   const [name, setName] = useState(views.length ? views[0][0] : '')
   const current = views.find(v => v[0] === name) || views[0]
   if (!current) return <div className="screen"><p>Your department's tools are not set up yet. Your supervisor will tell you what to do.</p></div>
