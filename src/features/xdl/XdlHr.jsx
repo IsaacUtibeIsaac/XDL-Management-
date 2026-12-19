@@ -161,7 +161,9 @@ export default function XdlHr({ me }) {
               </select>
             )}
           <button type="button" onClick={hire}>Create invite</button>
-                    {code && <InviteShare email={code.email} code={code.code} />}
+          {code && <InviteShare email={code.email} code={code.code} />}
+        </div>
+      )}
 
       {tab === 'people' && (
         <>
