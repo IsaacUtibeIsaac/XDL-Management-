@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { xdl } from '../../lib/xdl.js'
+import XdlPsiActivity from './XdlPsiActivity.jsx'
 
 const SEV = { high: 'bad', medium: 'warn', low: 'ok' }
 const MIN_SAMPLE = 30
@@ -8,8 +9,8 @@ function pct(v) { return v === null || v === undefined ? 'n/a' : v + '%' }
 
 // Predictive Security Intelligence. Open to the CEO, Cybersecurity & PSI and Product & Engineering only.
 export default function XdlPsi() {
-  const [view, setView] = useState('accuracy')
-  const views = [['accuracy', 'Accuracy'], ['alerts', 'Alerts'], ['incidents', 'Incidents and drills'], ['settings', 'Settings']]
+    const [view, setView] = useState('activity')
+  const views = [['activity', 'Activity report'], ['accuracy', 'Accuracy'], ['alerts', 'Alerts'], ['incidents', 'Incidents and drills'], ['settings', 'Settings']]
   return (
     <div>
       <h3>PSI</h3>
@@ -18,6 +19,7 @@ export default function XdlPsi() {
         {views.map(([k, l]) => <button key={k} type="button" className={view === k ? '' : 'small'} onClick={() => setView(k)}>{l}</button>)}
       </div>
       {view === 'accuracy' && <Accuracy />}
+      {view === 'activity' && <XdlPsiActivity />}
       {view === 'alerts' && <Alerts />}
       {view === 'incidents' && <Incidents />}
       {view === 'settings' && <Settings />}
