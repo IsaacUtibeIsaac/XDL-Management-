@@ -13,7 +13,7 @@ function device(ua) {
   const u = ua || ''
   const os = /Android/i.test(u) ? 'Android' : /iPhone|iPad/i.test(u) ? 'iOS' : /Windows/i.test(u) ? 'Windows'
     : /Mac OS/i.test(u) ? 'Mac' : /Linux/i.test(u) ? 'Linux' : 'unknown system'
-  const br = /Edg\//.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Chrome\//.test(u) ? 'Chrome'
+  const br = /Edg/.test(u) ? 'Edge' : /OPR\//.test(u) ? 'Opera' : /Chrome\//.test(u) ? 'Chrome'
     : /Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'browser'
   return br + ' on ' + os
 }
@@ -23,6 +23,15 @@ function flags(s) {
   if (s.new_device) f.push('new device')
   if (s.new_network) f.push('new network')
   return f.join(', ')
+}
+
+function place(s) {
+  if (!s.country) return 'location unknown'
+  let name = s.country
+  try {
+    name = new Intl.DisplayNames(['en'], { type: 'region' }).of(s.country)
+  } catch {}
+  return s.org ? name + ' · ' + s.org : name
 }
 
 function esc(v) {
@@ -46,8 +55,8 @@ function buildReport(r) {
   })
   const peopleRows = r.people.map(p => [p.email, APP[p.app] || p.app, p.sessions, p.ips, p.networks,
     p.new_devices, p.new_networks, when(p.first_at), when(p.last_at)])
-  const recentRows = r.recent.map(s => [when(s.at), APP[s.app] || s.app, s.email, s.business, s.ip, s.net,
-    device(s.ua), flags(s)])
+  const recentRows = r.recent.map(s => [when(s.at), APP[s.app] || s.app, s.email, s.business, s.ip, place(s),
+    s.net, device(s.ua), flags(s)])
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -72,9 +81,10 @@ ${tableHtml(['App', 'Sign-ins', 'People', 'Different IPs', 'New-device sign-ins'
 <h2>People</h2>
 ${tableHtml(['Email', 'App', 'Sign-ins', 'IPs', 'Networks', 'New devices', 'New networks', 'First seen', 'Last seen'], peopleRows)}
 <h2>Latest sign-ins (up to 100)</h2>
-${tableHtml(['Time', 'App', 'Email', 'Business', 'IP address', 'Network', 'Device', 'Flags'], recentRows)}
+${tableHtml(['Time', 'App', 'Email', 'Business', 'IP address', 'Country and provider', 'Network', 'Device', 'Flags'], recentRows)}
 <footer>
   Notes: an IP address shows the internet connection used, not who a person is, and phones often change networks.
+  Country and provider are estimates from the IP address.
   A repeat sign-in from the same device and network within 10 minutes is not logged again.
   This report holds personal data. Keep it private and share it only with the people who need it.
 </footer>
@@ -155,13 +165,14 @@ export default function XdlPsiActivity() {
           <span>
             <b>{s.email}</b> <small>({APP[s.app] || s.app}{s.business ? ' · ' + s.business : ''})</small>
             <div>{when(s.at)} · {s.ip} · {device(s.ua)}</div>
+            <div><small>{place(s)}</small></div>
           </span>
           {flags(s) && <span className="pill warn">{flags(s)}</span>}
         </div>
       ))}
       <p className="rai-lock">
         An IP address shows the connection used, not who someone is, and phones change networks often.
-        Approximate location is not shown yet.
+        Country and provider are estimates from the IP address.
       </p>
     </div>
   )
