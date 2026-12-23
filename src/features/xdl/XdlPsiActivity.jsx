@@ -50,7 +50,6 @@ function tableHtml(heads, rows) {
 // A page for people to read and keep: the evidence of who signed in, from where, and when.
 function buildReport(r) {
   const lastOf = a => (r.latest.find(x => x.app === a) || {}).last_at
-  <XdlPsiRisk days={days} />
   const appRows = ['dl', 'xdl'].map(a => {
     const x = r.apps.find(y => y.app === a) || {}
     return [APP[a], x.sessions || 0, x.people || 0, x.ips || 0, x.new_devices || 0, x.new_networks || 0, when(lastOf(a))]
@@ -130,6 +129,8 @@ export default function XdlPsiActivity() {
         ))}
         <button type="button" onClick={download}>Download report</button>
       </div>
+
+      <XdlPsiRisk days={days} />
 
       {['dl', 'xdl'].map(a => {
         const x = r.apps.find(y => y.app === a) || {}
